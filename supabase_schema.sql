@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS roundtable_registrations (
   business_name TEXT NOT NULL,
   industry TEXT NOT NULL,
   business_role TEXT NOT NULL,
+  church_member TEXT, -- 'Yes' or 'No'
   pass_type TEXT DEFAULT 'standard', -- 'standard' (Free) or 'vip' (Paid Executive / Exhibition Table)
   amount NUMERIC DEFAULT 0,
   payment_status TEXT DEFAULT 'free', -- 'free', 'pending', or 'paid'
@@ -49,3 +50,7 @@ CREATE POLICY "Allow public insert to sponsor_inquiries"
 CREATE POLICY "Allow public select and update on sponsor_inquiries"
   ON sponsor_inquiries FOR ALL
   USING (true);
+
+-- Migration for existing databases: add church_member column
+ALTER TABLE roundtable_registrations
+  ADD COLUMN IF NOT EXISTS church_member TEXT;

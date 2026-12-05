@@ -35,6 +35,7 @@ interface AttendeeRegistration {
   business_name: string;
   industry: string;
   business_role: string;
+  church_member?: string | null;
   pass_type: "standard" | "vip";
   amount: number;
   payment_status: "free" | "pending" | "paid";
@@ -189,6 +190,7 @@ export default function AdminDashboardClient() {
         "Business Role",
         "Email Address",
         "WhatsApp Phone",
+        "Church Member",
         "Pass / Package Type",
         "Amount (NGN)",
         "Payment Status",
@@ -201,6 +203,7 @@ export default function AdminDashboardClient() {
         row.business_role,
         row.email,
         row.phone,
+        row.church_member || "N/A",
         row.pass_type === "vip"
           ? row.expectations || "Sponsor / Partner"
           : "Free Attendance",
@@ -549,6 +552,7 @@ export default function AdminDashboardClient() {
                       <th className="px-5 py-4 whitespace-nowrap">Business Owner</th>
                       <th className="px-5 py-4 whitespace-nowrap">Company & Sector</th>
                       <th className="px-5 py-4 whitespace-nowrap">WhatsApp Phone</th>
+                      <th className="px-5 py-4 whitespace-nowrap">Church Member</th>
                       <th className="px-5 py-4 whitespace-nowrap">Pass Type</th>
                       <th className="px-5 py-4 whitespace-nowrap">Status</th>
                       <th className="px-5 py-4 text-right whitespace-nowrap">Actions</th>
@@ -557,7 +561,7 @@ export default function AdminDashboardClient() {
                   <tbody className="divide-y divide-slate-800/60">
                     {paginatedAttendees.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="px-6 py-12 text-center text-slate-500">
+                        <td colSpan={7} className="px-6 py-12 text-center text-slate-500">
                           {loading
                             ? "Loading business registrations..."
                             : "No business registrations found yet."}
@@ -598,6 +602,20 @@ export default function AdminDashboardClient() {
                               <Phone size={12} className="flex-shrink-0" />
                               <span>{row.phone}</span>
                             </a>
+                          </td>
+
+                          <td className="px-5 py-4 whitespace-nowrap">
+                            {row.church_member === "Yes" ? (
+                              <span className="inline-flex items-center bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap">
+                                Yes
+                              </span>
+                            ) : row.church_member === "No" ? (
+                              <span className="inline-flex items-center bg-slate-800 text-slate-300 border border-slate-700 px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap">
+                                No
+                              </span>
+                            ) : (
+                              <span className="text-xs text-slate-500">—</span>
+                            )}
                           </td>
 
                           <td className="px-5 py-4 whitespace-nowrap">

@@ -89,6 +89,7 @@ function RegistrationSectionContent() {
     phone: "",
     businessName: "",
     industry: "",
+    churchMember: "",
     isSponsor: false,
     tier: "Gold Partner",
   });
@@ -142,6 +143,16 @@ function RegistrationSectionContent() {
         return;
       }
 
+      if (!form.churchMember) {
+        addToast({
+          title: "Missing details",
+          description: "Please indicate whether you are a member of the church.",
+          color: "danger",
+        });
+        setLoading(false);
+        return;
+      }
+
       // 1. If user checked Sponsor/Partner, record in sponsor_inquiries table
       if (form.isSponsor) {
         const { error: sponsorError } = await supabase
@@ -153,7 +164,7 @@ function RegistrationSectionContent() {
               email: form.email.trim(),
               phone: form.phone.trim(),
               tier: `${selectedPackage.value} (${selectedPackage.displayAmount})`,
-              message: `Industry: ${form.industry || "General Business"}`,
+              message: `Industry: ${form.industry || "General Business"} | Church Member: ${form.churchMember}`,
               status: "new",
             },
           ]);
@@ -164,27 +175,40 @@ function RegistrationSectionContent() {
       }
 
       // 2. Always record user in roundtable_registrations table
+      const baseRegistration = {
+        name: form.name.trim(),
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        business_name: form.businessName.trim() || "Individual / Business",
+        industry: form.industry || "General Business",
+        business_role: "Business Owner / Representative",
+        pass_type: form.isSponsor ? "vip" : "standard",
+        amount: form.isSponsor ? selectedPackage.amount : 0,
+        payment_status: form.isSponsor ? "pending" : "free",
+        expectations: form.isSponsor
+          ? `${selectedPackage.value} (${selectedPackage.displayAmount})`
+          : "",
+      };
+
       const { error: regError } = await supabase
         .from("roundtable_registrations")
-        .insert([
-          {
-            name: form.name.trim(),
-            email: form.email.trim(),
-            phone: form.phone.trim(),
-            business_name: form.businessName.trim() || "Individual / Business",
-            industry: form.industry || "General Business",
-            business_role: "Business Owner / Representative",
-            pass_type: form.isSponsor ? "vip" : "standard",
-            amount: form.isSponsor ? selectedPackage.amount : 0,
-            payment_status: form.isSponsor ? "pending" : "free",
-            expectations: form.isSponsor
-              ? `${selectedPackage.value} (${selectedPackage.displayAmount})`
-              : "",
-          },
-        ]);
+        .insert([{ ...baseRegistration, church_member: form.churchMember }]);
 
       if (regError) {
-        console.error("Registration insert error:", regError);
+        if (regError.message?.includes("church_member")) {
+          console.warn(
+            "church_member column not yet migrated in Supabase; retrying registration without church_member:",
+            regError.message
+          );
+          const { error: fallbackError } = await supabase
+            .from("roundtable_registrations")
+            .insert([baseRegistration]);
+          if (fallbackError) {
+            console.error("Registration fallback insert error:", fallbackError);
+          }
+        } else {
+          console.error("Registration insert error:", regError);
+        }
       }
 
       addToast({
@@ -467,6 +491,25 @@ function RegistrationSectionContent() {
                         {ind}
                       </option>
                     ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                    Are you a member of the church? <span className="text-red-400">*</span>
+                  </label>
+                  <select
+                    name="churchMember"
+                    required
+                    value={form.churchMember}
+                    onChange={handleChange}
+                    className="w-full px-4 py-3 rounded-xl border border-slate-200 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition appearance-none cursor-pointer"
+                  >
+                    <option value="" disabled>
+                      Select an option...
+                    </option>
+                    <option value="Yes">Yes</option>
+                    <option value="No">No</option>
                   </select>
                 </div>
 
